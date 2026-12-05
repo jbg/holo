@@ -69,6 +69,9 @@ pub(crate) fn resolve_policies(
     }
 }
 
+#[cfg(test)]
+mod blackhole_tests;
+
 // ===== global functions =====
 
 // Applies neighbor import or export routing policies to a list of prefixes
@@ -473,6 +476,12 @@ fn process_stmt_action(
         },
         // "bgp-actions"
         PolicyAction::Bgp(action) => match action {
+            // Local forwarding disposition is only changed by import policy.
+            BgpPolicyAction::SetBlackhole(blackhole) => {
+                if policy_type == PolicyType::Import {
+                    attrs.blackhole = *blackhole;
+                }
+            }
             // "set-route-origin"
             BgpPolicyAction::SetRouteOrigin(origin) => {
                 attrs.base.origin = *origin
