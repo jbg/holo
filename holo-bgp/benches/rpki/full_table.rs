@@ -309,7 +309,7 @@ async fn load_routes(instance: &mut Instance, dir: &Path) {
         }
         let rx = workers(instance);
         let peer = PEER.parse().unwrap();
-        let nbr = instance.neighbors.get(&peer).unwrap();
+        let nbr = instance.neighbors.get_mut(&peer).unwrap();
         let state = instance.state.as_mut().unwrap();
         for ((ipv4, id), prefixes) in groups {
             let mut attrs = attributes[id].clone();
@@ -338,7 +338,7 @@ async fn load_routes(instance: &mut Instance, dir: &Path) {
                 };
             }
             if ipv4 {
-                import!(Ipv4Unicast, V4).unwrap();
+                import!(Ipv4Unicast, V4);
             } else {
                 import!(Ipv6Unicast, V6);
             }
