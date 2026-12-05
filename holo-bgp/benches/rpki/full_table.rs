@@ -1,22 +1,24 @@
 // Copyright (c) The Holo Core Contributors
 // SPDX-License-Identifier: MIT
 
-use super::*;
-use crate::instance::ProtocolInputChannelsRx;
-use crate::packet::message::{DecodeCxt, NegotiatedCapability};
-use crate::tasks::messages::ProtocolInputMsg;
-use holo_northbound::api::daemon::{CommitRequest, Request};
-use holo_northbound::configuration::{CommitPhase, changes_from_diff};
-use holo_utils::ibus::IbusReceiver;
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdout, Command, Stdio};
 use std::time::Duration;
+
+use holo_northbound::api::daemon::{CommitRequest, Request};
+use holo_northbound::configuration::{CommitPhase, changes_from_diff};
+use holo_utils::ibus::IbusReceiver;
 use yang5::data::{
     Data, DataDiffFlags, DataFormat, DataParserFlags, DataTree,
     DataValidationFlags,
 };
+
+use super::*;
+use crate::instance::ProtocolInputChannelsRx;
+use crate::packet::message::{DecodeCxt, NegotiatedCapability};
+use crate::tasks::messages::ProtocolInputMsg;
 
 const PEER: &str = "193.0.0.56";
 const V6_HOP: &str = "2001:db8::1";
@@ -326,14 +328,17 @@ async fn load_routes(instance: &mut Instance, dir: &Path) {
                             })
                             .collect(),
                         attrs,
-                        instance.config.asn,
+                        &instance.config,
                         &instance.shared,
                         &state.policy_apply_tasks,
+                    )
+                    .expect(
+                        "benchmark feed must fit the configured prefix limits",
                     )
                 };
             }
             if ipv4 {
-                import!(Ipv4Unicast, V4);
+                import!(Ipv4Unicast, V4).unwrap();
             } else {
                 import!(Ipv6Unicast, V6);
             }

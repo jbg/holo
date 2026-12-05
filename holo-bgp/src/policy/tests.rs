@@ -216,3 +216,68 @@ fn unsupported_conditions_cannot_fall_through_to_accept() {
         }
     }
 }
+
+#[test]
+fn unsupported_condition_rejects_even_when_rov_does_not_match() {
+    use holo_utils::rpki::ValidationState;
+
+    assert!(!accepts(
+        &route(neighbor()),
+        &[
+            PolicyCondition::MatchInterface("eth0".into()),
+            PolicyCondition::Bgp(BgpPolicyCondition::OriginValidation(
+                ValidationState::Invalid
+            )),
+        ],
+        true,
+        DefaultPolicyType::AcceptRoute,
+        &MatchSets::default(),
+    ));
+}
+
+#[test]
+fn rov_rejection_precedes_blackhole_installation() {
+    use holo_utils::rpki::ValidationState;
+
+    let mut reject = PolicyStmt::new("10".into());
+    reject.condition_add(PolicyCondition::Bgp(
+        BgpPolicyCondition::OriginValidation(ValidationState::Invalid),
+    ));
+    reject.action_add(PolicyAction::Accept(false));
+    let mut blackhole = PolicyStmt::new("20".into());
+    blackhole
+        .action_add(PolicyAction::Bgp(BgpPolicyAction::SetBlackhole(true)));
+    blackhole.action_add(PolicyAction::Accept(true));
+    let policies = [Arc::new(Policy {
+        name: "test".into(),
+        stmts: BTreeMap::from([
+            ("10".into(), reject),
+            ("20".into(), blackhole),
+        ]),
+    })];
+    let mut route = route(neighbor());
+    for (state, accepted) in [
+        (ValidationState::Invalid, false),
+        (ValidationState::Valid, true),
+    ] {
+        route.validation = Some(state);
+        let result = process_policies(
+            None,
+            PolicyType::Import,
+            AfiSafi::Ipv4Unicast,
+            "192.0.2.0/24".parse().unwrap(),
+            &route,
+            &policies,
+            &MatchSets::default(),
+            DefaultPolicyType::RejectRoute,
+        );
+        match result {
+            PolicyResult::Accept(info) => {
+                assert!(accepted);
+                assert!(info.attrs.blackhole);
+                assert_eq!(info.validation, Some(state));
+            }
+            PolicyResult::Reject => assert!(!accepted),
+        }
+    }
+}

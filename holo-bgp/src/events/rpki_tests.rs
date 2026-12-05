@@ -1,8 +1,8 @@
 // Copyright (c) The Holo Core Contributors
 // SPDX-License-Identifier: MIT
 
-use super::*;
-use crate::instance::Instance;
+use std::sync::Arc;
+
 use holo_protocol::{InstanceChannelsTx, ProtocolInstance};
 use holo_utils::ibus::{IbusMsg, ibus_channels};
 use holo_utils::policy::{
@@ -10,8 +10,10 @@ use holo_utils::policy::{
     PolicyCondition, PolicyStmt,
 };
 use holo_utils::rpki::{ValidationState, VrpTable};
-use std::sync::Arc;
 use tokio::sync::mpsc;
+
+use super::*;
+use crate::instance::Instance;
 
 #[tokio::test]
 async fn revalidate_received_paths_and_discard_superseded_work() {
@@ -78,10 +80,11 @@ async fn revalidate_received_paths_and_discard_superseded_work() {
         &mut state.rib,
         prefixes.to_vec(),
         attrs,
-        instance.config.asn,
+        &instance.config,
         &instance.shared,
         &state.policy_apply_tasks,
-    );
+    )
+    .unwrap();
     let apply =
         |instance: &mut Instance,
          job: PolicyApplyMsg,
